@@ -1,6 +1,6 @@
 {
   "name": "custom-quote",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "description": "",
   "main": "electron/main.js",
   "scripts": {
@@ -14,7 +14,7 @@
     "start": "next start -p 3100",
     "api:dev": "ts-node -r ./lib/playwrightSetup.js server.ts",
     "electron:start": "npm run build:prod && electron .",
-    "electron:dist": "npm run build:prod && electron-builder --win nsis",
+    "electron:dist": "npm run build:prod && node scripts/prepare-playwright-browsers.js && electron-builder --win nsis",
     "postinstall": "playwright install chromium",
     "test": "npm run build:api && node --test lib/quoteSaveAction.test.js lib/cartImport.test.js lib/abandonedCart.test.js"
   },
@@ -70,13 +70,15 @@
       "electron/**/*",
       ".env",
       "dist-server/**/*",
-      ".next/**/*",
+      ".next/standalone/**/*",
       "public/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/next/**",
+      "!node_modules/@next/**"
     ],
     "extraResources": [
       {
-        "from": "C:/Users/Tony Dev/AppData/Local/ms-playwright",
+        "from": "build/ms-playwright",
         "to": "ms-playwright",
         "filter": [
           "**/*"
