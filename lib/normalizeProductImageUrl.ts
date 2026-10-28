@@ -1,4 +1,7 @@
+import { getApiBase } from "./apiBase";
+
 const CANONICAL_STORE_ORIGIN = "https://www.xyzdisplays.com";
+const UPLOAD_MARKER = "/api/uploads/";
 
 const PHOTO_VARIANT = "1";
 const PHOTO_EXTENSIONS = ["jpg", "png"] as const;
@@ -89,10 +92,24 @@ export async function resolveVolusionProductImageUrlWithFallbacks(
 }
 
 /**
+ * Point a stored upload at this PC's API. `localhost` links saved on another
+ * machine still resolve, as long as the file is in the shared uploads folder.
+ */
+export function resolveAppUploadUrl(url: string | null | undefined): string {
+  const raw = (url ?? "").trim();
+  const at = raw.indexOf(UPLOAD_MARKER);
+  if (at === -1) return raw;
+  const name = raw.slice(at + UPLOAD_MARKER.length).split(/[?#]/)[0];
+  if (!name) return raw;
+  return `${getApiBase()}${UPLOAD_MARKER}${name}`;
+}
+
+/**
  * Normalize scraped or stored URLs to the canonical host and `-1` photo variant.
  */
 export function normalizeProductImageUrl(url: string | null | undefined): string | null {
   if (url == null || url === "") return url ?? null;
+  if (url.includes(UPLOAD_MARKER)) return resolveAppUploadUrl(url);
   const onCanonicalHost = rewriteVolusionStoreHost(url);
   if (!isVolusionPhotoPath(onCanonicalHost)) {
     // Keep non-Volusion assets (e.g. custom multer uploads) untouched.

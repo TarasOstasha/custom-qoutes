@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getApiBase } from "../lib/apiBase";
+import { resolveAppUploadUrl } from "../lib/normalizeProductImageUrl";
 import {
   formatAttachmentSize,
   guessAttachmentKind,
@@ -289,21 +290,22 @@ export default function QuoteInternalAttachments({ attachments, onChange }: Prop
           {attachments.map((attachment) => {
             const isVisual = attachment.kind !== "file";
             const sizeLabel = formatAttachmentSize(attachment.sizeBytes);
+            const fileHref = resolveAppUploadUrl(attachment.url);
             return (
               <li key={attachment.id} className="quote-internal-attachment-row">
                 {isVisual ? (
                   <a
-                    href={attachment.url}
+                    href={fileHref}
                     target="_blank"
                     rel="noreferrer"
                     className="quote-internal-thumb-link"
                     title={attachment.fileName}
                   >
-                    <img src={attachment.url} alt={attachment.fileName} />
+                    <img src={fileHref} alt={attachment.fileName} />
                   </a>
                 ) : (
                   <a
-                    href={attachment.url}
+                    href={fileHref}
                     target="_blank"
                     rel="noreferrer"
                     className="quote-internal-file-icon"
@@ -314,7 +316,7 @@ export default function QuoteInternalAttachments({ attachments, onChange }: Prop
                 )}
                 <div className="quote-internal-attachment-meta">
                   <a
-                    href={attachment.url}
+                    href={fileHref}
                     target="_blank"
                     rel="noreferrer"
                     className="quote-internal-file-name"

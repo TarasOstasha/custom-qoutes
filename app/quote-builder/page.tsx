@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { getApiBase } from "../../lib/apiBase";
+import { resolveAppUploadUrl } from "../../lib/normalizeProductImageUrl";
 import { extractCartFromPage, type CartPayload } from "../../lib/extractCartFromPage";
 import { QuoteLineItemImageGallery } from "../../components/QuoteLineItemImageGallery";
 import DogMascot from "../../components/DogMascot";
@@ -2119,7 +2120,7 @@ export default function QuoteBuilderPage() {
                         hit.url ? (
                           <img
                             key={`${result.id}-${hit.fileName}`}
-                            src={hit.url}
+                            src={resolveAppUploadUrl(hit.url)}
                             alt=""
                             title={hit.fileName}
                             style={{

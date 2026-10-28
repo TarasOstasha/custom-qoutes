@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import { getHostFromPostgresUrl } from "./resolveDatabaseUrl";
 
 function localUploadsDir(): string {
   return path.join(process.cwd(), "uploads");
@@ -10,25 +9,9 @@ function isUncPath(dir: string): boolean {
   return dir.startsWith("\\\\") || dir.startsWith("//");
 }
 
-function isLanPrivateHost(host: string): boolean {
-  return (
-    host.startsWith("192.168.") ||
-    host.startsWith("10.") ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
-  );
-}
-
-function shouldUseLocalUploadsForRemoteDb(configured: string): boolean {
-  if (process.env.UPLOADS_DIR_FORCE?.trim().toLowerCase() === "true") {
-    return false;
-  }
-
-  const dbHost = getHostFromPostgresUrl(process.env.DATABASE_URL?.trim() ?? "");
-  if (!dbHost || !isUncPath(configured)) {
-    return false;
-  }
-
-  return !isLanPrivateHost(dbHost);
+/** Path stored on a quote. Every PC loads it from its own API, which reads the shared folder. */
+export function storedUploadPath(filename: string): string {
+  return `/api/uploads/${encodeURIComponent(filename)}`;
 }
 
 function ensureLocalDir(dir: string): string {
@@ -60,13 +43,6 @@ export function getUploadsDir(): string {
   const fallback = localUploadsDir();
 
   if (!configured) {
-    return ensureLocalDir(fallback);
-  }
-
-  if (shouldUseLocalUploadsForRemoteDb(configured)) {
-    console.info(
-      `Using local uploads (${fallback}) — UPLOADS_DIR is a LAN share but DATABASE_URL uses Tailscale.`,
-    );
     return ensureLocalDir(fallback);
   }
 

@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import path from "path";
-import { getUploadsDir } from "../lib/uploadsDir";
+import { getUploadsDir, storedUploadPath } from "../lib/uploadsDir";
 
 const router = Router();
 
@@ -28,14 +28,6 @@ const upload = multer({
   },
 });
 
-function buildPublicImageUrl(req: Request, filename: string): string {
-  const fromEnv = process.env.UPLOAD_PUBLIC_BASE_URL?.trim();
-  const base = fromEnv
-    ? fromEnv.replace(/\/$/, "")
-    : `${req.protocol || "http"}://${req.get("host") ?? `localhost:${process.env.API_PORT ?? process.env.PORT ?? 5100}`}`;
-  return `${base}/api/uploads/${encodeURIComponent(filename)}`;
-}
-
 router.post("/", (req: Request, res: Response, next: NextFunction) => {
   upload.single("image")(req, res, (err: unknown) => {
     if (err) {
@@ -45,7 +37,7 @@ router.post("/", (req: Request, res: Response, next: NextFunction) => {
     if (!req.file) {
       return res.status(400).json({ error: "No image file provided" });
     }
-    const image_url = buildPublicImageUrl(req, req.file.filename);
+    const image_url = storedUploadPath(req.file.filename);
     return res.json({ image_url });
   });
 });

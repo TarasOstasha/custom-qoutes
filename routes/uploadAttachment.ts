@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import path from "path";
-import { getUploadsDir, resolveUploadedFilePath } from "../lib/uploadsDir";
+import { getUploadsDir, resolveUploadedFilePath, storedUploadPath } from "../lib/uploadsDir";
 import { recognizeImageText } from "../lib/ocrImageText";
 import { guessAttachmentKind, isImageMimeType } from "../lib/quoteAttachments";
 
@@ -69,14 +69,6 @@ const upload = multer({
   },
 });
 
-function buildPublicFileUrl(req: Request, filename: string): string {
-  const fromEnv = process.env.UPLOAD_PUBLIC_BASE_URL?.trim();
-  const base = fromEnv
-    ? fromEnv.replace(/\/$/, "")
-    : `${req.protocol || "http"}://${req.get("host") ?? `localhost:${process.env.API_PORT ?? process.env.PORT ?? 5100}`}`;
-  return `${base}/api/uploads/${encodeURIComponent(filename)}`;
-}
-
 router.post("/", (req: Request, res: Response, next: NextFunction) => {
   upload.single("file")(req, res, (err: unknown) => {
     if (err) {
@@ -99,7 +91,7 @@ router.post("/", (req: Request, res: Response, next: NextFunction) => {
       }
 
       return res.json({
-        url: buildPublicFileUrl(req, req.file.filename),
+        url: storedUploadPath(req.file.filename),
         fileName,
         mimeType,
         kind,

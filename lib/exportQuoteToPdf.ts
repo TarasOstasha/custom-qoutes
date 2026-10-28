@@ -233,6 +233,140 @@ async function loadImageDataUrl(src: string): Promise<string | null> {
   }
 }
 
+type QuoteTableStyle = { fontSize: number; cellPadding: number };
+
+const normalQuoteTableStyle: QuoteTableStyle = { fontSize: 10, cellPadding: 6 };
+const compactQuoteTableStyle: QuoteTableStyle = { fontSize: 9, cellPadding: 3 };
+
+function quoteItemsTableBody(quote: Quote): Array<Array<string | DescriptionCellInput>> {
+  return quote.items.map((item) => {
+    const parts = getPdfDescriptionParts(item);
+    const descriptionCell: string | DescriptionCellInput = parts.optionText
+      ? { content: parts.fullText, title: parts.title, optionText: parts.optionText }
+      : parts.fullText;
+    return [
+      item.sku || "—",
+      descriptionCell,
+      isQuoteDiscountLine(item) ? "—" : String(item.qty),
+      isQuoteDiscountLine(item) ? formatQuoteDiscountRate(item) : money(item.unitPrice),
+      money(item.lineTotal),
+    ];
+  });
+}
+
+function drawQuoteItemsTable(
+  doc: jsPDF,
+  quote: Quote,
+  startY: number,
+  style: QuoteTableStyle,
+  margin: number,
+): number {
+  const descriptionPageLines = new WeakMap<object, { start: number; lines: string[] }>();
+  autoTable(doc, {
+    startY,
+    margin: { left: margin, right: margin },
+    head: [["Stock #", "Description", "Qty", "Unit Price", "Amount"]],
+    body: quoteItemsTableBody(quote),
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: style.fontSize,
+      cellPadding: style.cellPadding,
+      lineColor: [209, 213, 219],
+      lineWidth: 0.6,
+      overflow: "linebreak",
+      valign: "top",
+    },
+    headStyles: {
+      fillColor: [243, 244, 246],
+      textColor: [31, 41, 55],
+      fontStyle: "bold",
+      halign: "left",
+    },
+    columnStyles: {
+      0: { cellWidth: 75 },
+      1: { cellWidth: 260 },
+      2: { cellWidth: 50, halign: "center" },
+      3: { cellWidth: 75, halign: "right" },
+      4: { cellWidth: 75, halign: "right" },
+    },
+    willDrawCell: (data) => {
+      if (data.section !== "body" || data.column.index !== 1) return;
+      const raw = data.cell.raw;
+      if (!isDescriptionCellInput(raw) || !raw.optionText) return;
+      const lines = [...data.cell.text];
+      const start = raw.drawnCount ?? 0;
+      raw.drawnCount = start + lines.length;
+      descriptionPageLines.set(data.cell, { start, lines });
+      data.cell.text = [];
+    },
+    didDrawCell: (data) => {
+      if (data.section !== "body" || data.column.index !== 1) return;
+      const raw = data.cell.raw;
+      if (!isDescriptionCellInput(raw) || !raw.optionText) return;
+      const page = descriptionPageLines.get(data.cell);
+      if (!page?.lines.length) return;
+
+      const font = data.cell.styles.font || "helvetica";
+      const fontSize = data.cell.styles.fontSize;
+      const scaleFactor = doc.internal.scaleFactor;
+      const maxWidth =
+        data.cell.width - data.cell.padding("horizontal") + 1 / scaleFactor;
+
+      doc.setFont(font, "normal");
+      doc.setFontSize(fontSize);
+      const titleCount = wrapPdfText(doc, raw.title, maxWidth, fontSize).length;
+
+      const pos = data.cell.getTextPos();
+      const physicalLineHeight = 1.15;
+      const lineHeight = fontSize * doc.getLineHeightFactor();
+      let y = pos.y + fontSize * (2 - physicalLineHeight);
+
+      for (let i = 0; i < page.lines.length; i++) {
+        const italic = page.start + i >= titleCount;
+        doc.setFont(font, italic ? "italic" : "normal");
+        doc.setFontSize(fontSize);
+        doc.text(page.lines[i] ?? "", pos.x, y);
+        y += lineHeight;
+      }
+    },
+  });
+
+  return (
+    (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ??
+    startY
+  );
+}
+
+/** Totals, notes, and the validity line stay on page 1 with this table height. */
+function quoteTableFitsOnePage(
+  quote: Quote,
+  tableStartY: number,
+  style: QuoteTableStyle,
+  pageWidth: number,
+  pageHeight: number,
+  margin: number,
+): boolean {
+  const probe = new jsPDF({ orientation: "p", unit: "pt", format: "a4" });
+  const tableFinalY = drawQuoteItemsTable(probe, quote, tableStartY, style, margin);
+  if (probe.getNumberOfPages() > 1) return false;
+
+  const totalsRowCount = 4 + (quote.discountTotal > 0 ? 1 : 0);
+  let totalsY = tableFinalY + 8 + 10 + totalsRowCount * 20;
+  const notesY = totalsY + 12;
+  probe.setFont("helvetica", "normal");
+  probe.setFontSize(11);
+  const notesText = (quote.notes || "—").trim() || "—";
+  const notesLines = probe.splitTextToSize(notesText, pageWidth - margin * 2) as string[];
+  let noteLineY = notesY + 36;
+  const notesBottomLimit = pageHeight - 40;
+  for (let i = 0; i < notesLines.length; i++) {
+    if (noteLineY > notesBottomLimit) return false;
+    noteLineY += 14;
+  }
+  return true;
+}
+
 export async function exportQuoteToPdf(quote: Quote): Promise<void> {
   const doc = new jsPDF({ orientation: "p", unit: "pt", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -492,92 +626,25 @@ export async function exportQuoteToPdf(quote: Quote): Promise<void> {
   }
 
   const tableStartY = galleryY + galleryH + 12;
-  const descriptionPageLines = new WeakMap<object, { start: number; lines: string[] }>();
-  autoTable(doc, {
-    startY: tableStartY,
-    margin: { left: margin, right: margin },
-    head: [["Stock #", "Description", "Qty", "Unit Price", "Amount"]],
-    body: quote.items.map((item) => {
-      const parts = getPdfDescriptionParts(item);
-      const descriptionCell: string | DescriptionCellInput = parts.optionText
-        ? { content: parts.fullText, title: parts.title, optionText: parts.optionText }
-        : parts.fullText;
-      return [
-        item.sku || "—",
-        descriptionCell,
-        isQuoteDiscountLine(item) ? "—" : String(item.qty),
-        isQuoteDiscountLine(item) ? formatQuoteDiscountRate(item) : money(item.unitPrice),
-        money(item.lineTotal),
-      ];
-    }),
-    theme: "grid",
-    styles: {
-      font: "helvetica",
-      fontSize: 10,
-      cellPadding: 6,
-      lineColor: [209, 213, 219],
-      lineWidth: 0.6,
-      overflow: "linebreak",
-      valign: "top",
-    },
-    headStyles: {
-      fillColor: [243, 244, 246],
-      textColor: [31, 41, 55],
-      fontStyle: "bold",
-      halign: "left",
-    },
-    columnStyles: {
-      0: { cellWidth: 75 },
-      1: { cellWidth: 260 },
-      2: { cellWidth: 50, halign: "center" },
-      3: { cellWidth: 75, halign: "right" },
-      4: { cellWidth: 75, halign: "right" },
-    },
-    willDrawCell: (data) => {
-      if (data.section !== "body" || data.column.index !== 1) return;
-      const raw = data.cell.raw;
-      if (!isDescriptionCellInput(raw) || !raw.optionText) return;
-      const lines = [...data.cell.text];
-      const start = raw.drawnCount ?? 0;
-      raw.drawnCount = start + lines.length;
-      descriptionPageLines.set(data.cell, { start, lines });
-      data.cell.text = [];
-    },
-    didDrawCell: (data) => {
-      if (data.section !== "body" || data.column.index !== 1) return;
-      const raw = data.cell.raw;
-      if (!isDescriptionCellInput(raw) || !raw.optionText) return;
-      const page = descriptionPageLines.get(data.cell);
-      if (!page?.lines.length) return;
-
-      const font = data.cell.styles.font || "helvetica";
-      const fontSize = data.cell.styles.fontSize;
-      const scaleFactor = doc.internal.scaleFactor;
-      const maxWidth =
-        data.cell.width - data.cell.padding("horizontal") + 1 / scaleFactor;
-
-      doc.setFont(font, "normal");
-      doc.setFontSize(fontSize);
-      const titleCount = wrapPdfText(doc, raw.title, maxWidth, fontSize).length;
-
-      const pos = data.cell.getTextPos();
-      const physicalLineHeight = 1.15;
-      const lineHeight = fontSize * doc.getLineHeightFactor();
-      let y = pos.y + fontSize * (2 - physicalLineHeight);
-
-      for (let i = 0; i < page.lines.length; i++) {
-        const italic = page.start + i >= titleCount;
-        doc.setFont(font, italic ? "italic" : "normal");
-        doc.setFontSize(fontSize);
-        doc.text(page.lines[i] ?? "", pos.x, y);
-        y += lineHeight;
-      }
-    },
-  });
-
-  const tableEndY =
-    ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-      ?.finalY ?? tableStartY) + 8;
+  const compactTableFits =
+    !quoteTableFitsOnePage(
+      quote,
+      tableStartY,
+      normalQuoteTableStyle,
+      pageWidth,
+      pageHeight,
+      margin,
+    ) &&
+    quoteTableFitsOnePage(
+      quote,
+      tableStartY,
+      compactQuoteTableStyle,
+      pageWidth,
+      pageHeight,
+      margin,
+    );
+  const tableStyle = compactTableFits ? compactQuoteTableStyle : normalQuoteTableStyle;
+  const tableEndY = drawQuoteItemsTable(doc, quote, tableStartY, tableStyle, margin) + 8;
 
   const totalsXLabel = pageWidth - margin - 170;
   const totalsXValue = pageWidth - margin;
