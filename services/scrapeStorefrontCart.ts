@@ -18,6 +18,11 @@ import {
   extractAbandonedCartGuidFromText,
   isAbandonedCartGuid,
 } from "../lib/abandonedCart";
+import {
+  clearStaleCloudflareCookies,
+  STOREFRONT_BROWSER_ARGS,
+  STOREFRONT_IGNORE_DEFAULT_ARGS,
+} from "../lib/storefrontBrowser";
 
 const DEFAULT_CART_URL = "https://www.xyzdisplays.com/ShoppingCart.php";
 const STORE_HOME_URL = "https://www.xyzdisplays.com/";
@@ -278,17 +283,17 @@ async function launchPersistentStorefrontContext(
     `--window-position=${offscreen ? "-2400,-2400" : `${STOREFRONT_WINDOW_LEFT},${STOREFRONT_WINDOW_TOP}`}`,
     "--disable-session-crashed-bubble",
     "--noerrdialogs",
+    ...STOREFRONT_BROWSER_ARGS,
   ];
 
   liveContext = await chromium.launchPersistentContext(userDataDir, {
     headless: false,
+    ignoreDefaultArgs: STOREFRONT_IGNORE_DEFAULT_ARGS,
     args,
     viewport: null,
-    userAgent:
-      process.env.VOLUSION_STORE_USER_AGENT?.trim() ||
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   });
   liveOffscreen = offscreen;
+  await clearStaleCloudflareCookies(liveContext, userDataDir);
 
   // Strip leftover Login.php / auth from the persistent profile (keep CartID5).
   await clearVolusionAuthCookies(liveContext);

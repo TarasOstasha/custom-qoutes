@@ -12,6 +12,7 @@ import {
   type AbandonedCartLine,
   type AbandonedCartSummary,
 } from "../lib/abandonedCart";
+import { STOREFRONT_BROWSER_ARGS, STOREFRONT_IGNORE_DEFAULT_ARGS } from "../lib/storefrontBrowser";
 
 const CART_ID_LOG_URL =
   process.env.VOLUSION_CART_ID_LOG_URL?.trim() ||
@@ -151,12 +152,12 @@ async function getAdminPage(): Promise<Page> {
     }
   }
 
-  adminBrowser = await chromium.launch({ headless: true });
-  adminContext = await adminBrowser.newContext({
-    userAgent:
-      process.env.VOLUSION_STORE_USER_AGENT?.trim() ||
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  adminBrowser = await chromium.launch({
+    headless: true,
+    ignoreDefaultArgs: STOREFRONT_IGNORE_DEFAULT_ARGS,
+    args: STOREFRONT_BROWSER_ARGS,
   });
+  adminContext = await adminBrowser.newContext();
   adminPage = await adminContext.newPage();
   await ensureOnCartIdLog(adminPage);
   return adminPage;
