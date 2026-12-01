@@ -8,7 +8,7 @@ import { formatQuoteLineDescription } from "../../lib/formatQuoteLineDescription
 import { createEmptyQuote, formatEstimateValidLabel, type Quote } from "../../lib/mockQuote";
 import { formatCustomerInfoDocument } from "../../lib/customerInfo";
 import { normalizeProductImageUrl } from "../../lib/normalizeProductImageUrl";
-import { formatQuoteDiscountRate, isQuoteDiscountLine } from "../../lib/quoteDiscount";
+import { isQuoteDiscountLine } from "../../lib/quoteDiscount";
 import { recalcQuotePreservingTaxRate } from "../../lib/recalcQuote";
 import { formatShippingTotalLabel } from "../../lib/shippingMethod";
 import { formatTaxRowLabel, quoteGrandTotalIsTbd } from "../../lib/taxLabel";
@@ -243,7 +243,7 @@ export default function QuotePreviewPage() {
                     </td>
                     <td className="right">{isQuoteDiscountLine(item) ? "—" : item.qty}</td>
                     <td className="right">
-                      {isQuoteDiscountLine(item) ? formatQuoteDiscountRate(item) : money(item.unitPrice)}
+                      {isQuoteDiscountLine(item) ? "—" : money(item.unitPrice)}
                     </td>
                     <td className="right">{money(item.lineTotal)}</td>
                   </tr>

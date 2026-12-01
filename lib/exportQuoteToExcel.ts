@@ -3,7 +3,7 @@ import { getApiBase } from "./apiBase";
 import { formatCustomerInfoDocument } from "./customerInfo";
 import { formatEstimateValidLabel, type Quote } from "./mockQuote";
 import { normalizeProductImageUrl } from "./normalizeProductImageUrl";
-import { formatQuoteDiscountRate, isQuoteDiscountLine } from "./quoteDiscount";
+import { isQuoteDiscountLine } from "./quoteDiscount";
 import { getQuoteItemImageUrls } from "./quoteItemImages";
 import { formatShippingTotalLabel } from "./shippingMethod";
 import { formatTaxRowLabel, quoteGrandTotalIsTbd } from "./taxLabel";
@@ -322,7 +322,7 @@ export async function exportQuoteToExcel(quote: Quote): Promise<void> {
     r.getCell(3).value = isQuoteDiscountLine(item) ? "—" : item.qty;
     r.getCell(3).alignment = { horizontal: "center", vertical: "top" };
     if (isQuoteDiscountLine(item)) {
-      r.getCell(4).value = formatQuoteDiscountRate(item);
+      r.getCell(4).value = "—";
       r.getCell(4).alignment = { horizontal: "right", vertical: "top" };
     } else {
       r.getCell(4).value = item.unitPrice;

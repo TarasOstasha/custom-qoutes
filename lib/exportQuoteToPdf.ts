@@ -4,7 +4,7 @@ import { getApiBase } from "./apiBase";
 import { formatCustomerInfoDocument } from "./customerInfo";
 import { formatEstimateValidLabel, type Quote } from "./mockQuote";
 import { normalizeProductImageUrl } from "./normalizeProductImageUrl";
-import { formatQuoteDiscountRate, isQuoteDiscountLine } from "./quoteDiscount";
+import { isQuoteDiscountLine } from "./quoteDiscount";
 import { getQuoteItemImageUrls } from "./quoteItemImages";
 import { formatShippingTotalLabel } from "./shippingMethod";
 import { formatTaxRowLabel, quoteGrandTotalIsTbd } from "./taxLabel";
@@ -248,7 +248,7 @@ function quoteItemsTableBody(quote: Quote): Array<Array<string | DescriptionCell
       item.sku || "—",
       descriptionCell,
       isQuoteDiscountLine(item) ? "—" : String(item.qty),
-      isQuoteDiscountLine(item) ? formatQuoteDiscountRate(item) : money(item.unitPrice),
+      isQuoteDiscountLine(item) ? "—" : money(item.unitPrice),
       money(item.lineTotal),
     ];
   });
