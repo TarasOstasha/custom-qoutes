@@ -7,10 +7,12 @@ export interface QuoteItem {
   imageUrl?: string | null;
   name: string;
   description?: string | null;
+  chosenOptions?: string[] | null;
   qty: number;
   unitPrice: number;
   discountType: "none" | "amount" | "percent";
   discountValue: number;
+  discountScope?: "quote" | null;
   sortOrder: number;
   lineSubtotal: number;
   lineDiscountTotal: number;
@@ -22,8 +24,8 @@ export interface QuoteItem {
 export interface Quote {
   id: string;
   quoteNumber: string;
-  status: "draft" | "final";
-  version: number;
+  status: "draft" | "saved" | "final";
+  version: string | number;
   customerName?: string | null;
   customerCompany?: string | null;
   customerEmail?: string | null;

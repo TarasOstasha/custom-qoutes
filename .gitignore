@@ -62,3 +62,19 @@ Thumbs.db
 tests/httpRequests/*.http
 
 .playwright-volusion-profile/
+
+*.yml
+dist-electron/
+
+Insrt.md
+
+.env-backup
+
+uploads/
+
+README.md
+
+dist-server/
+.playwright-test-profile/
+tmp-*
+*.traineddata

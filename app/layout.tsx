@@ -1,9 +1,11 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import AppHeader from "../components/AppHeader";
+import ElectronUpdaterBridge from "../components/ElectronUpdaterBridge";
 
 export const metadata: Metadata = {
-  title: "Custom Quote Demo",
-  description: "Frontend-only quote app demo",
+  title: "xyzDisplays Custom Quote App",
+  description: "Frontend-only quote app",
 };
 
 export default function RootLayout({
@@ -11,7 +13,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <ElectronUpdaterBridge>
+          <AppHeader />
+          {children}
+        </ElectronUpdaterBridge>
+      </body>
     </html>
   );
 }
